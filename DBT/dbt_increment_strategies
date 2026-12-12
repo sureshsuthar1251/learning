@@ -1,0 +1,59 @@
+Incremental strategies:
+1. append:	 Each run appends new rows to the table. 
+Append:
+{{ config(
+    materialized = 'incremental',
+    incremental_strategy = 'append'
+) }}
+
+
+
+2. merge :	Each run merges new rows with existing rows. If you want to update specific cols then also you can do this with merge_update_Cols in config setting.
+
+{{ config(
+    materialized = 'incremental',
+    incremental_strategy = 'merge',
+    unique_key = 'id',
+) }}
+
+
+--merge with incremental predicate
+incremental_predicates limits which target rows are scanned during the merge, so large tables avoid a full scan. Predicates must reference DBT_INTERNAL_DEST. predicates works as an alias for incremental_predicates.
+{{ config(
+    materialized = 'incremental',
+    incremental_strategy = 'merge',
+    unique_key = 'id',
+    incremental_predicates = ['DBT_INTERNAL_DEST.id >= 2']
+) }}
+
+
+
+3. delete+insert:	Each run deletes matching keys, then inserts the current result. here both the operation sequentially like first matching key rows will be deleted then insert operation will be run. so here unique_key valus can be duplicated.
+
+{{ config(
+    materialized = 'incremental',
+    incremental_strategy = 'delete+insert',
+    unique_key = 'id'
+) }}
+
+
+
+
+4: insert_overwrite:	Each run replaces affected partitions.This example replaces only the dates present in the second run. Rows in other partitions stay unchanged.
+In this you need to specify partition_col as well.
+
+{{ config(
+    materialized = 'incremental',
+    incremental_strategy = 'insert_overwrite',
+    partition_by = 'event_date'
+) }}
+
+
+
+-----------SChema Changes--------------
+Schema Changes
+
+ignore:	Ignores schema changes. Example: ignore
+append_new_columns: New source fields are added to the target. Existing columns that disappear from the source are kept, and new rows get NULL for them.
+sync_all_columns:	The target schema mirrors the source on every run. New columns are added and missing ones are dropped, so use this when you want the target to track the source exactly.
+fail:	Fails the run when a schema change is detected. Example: fail
